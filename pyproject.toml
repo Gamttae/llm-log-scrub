@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "llm-log-scrub"
+version = "0.1.0"
+description = "Zero-dependency CLI that finds and masks API keys, tokens and personal data in LLM prompts, traces and logs"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Gamttae" }]
+keywords = [
+  "llm",
+  "logging",
+  "redaction",
+  "pii",
+  "secrets",
+  "privacy",
+  "jsonl",
+  "cli",
+]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "License :: OSI Approved :: MIT License",
+  "Environment :: Console",
+  "Topic :: Security",
+  "Topic :: Text Processing",
+  "Topic :: Software Development :: Debuggers",
+]
+
+[project.scripts]
+llm-log-scrub = "llm_log_scrub.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.4"]
+
+[project.urls]
+Homepage = "https://github.com/Gamttae/llm-log-scrub"
+
+[tool.setuptools]
+packages = ["llm_log_scrub"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+# UP006/UP007/UP035 keep typing.List/Optional honest on Python 3.9, UP031 keeps
+# %-formatting for the report tables, UP045 keeps Optional[...] in annotations.
+ignore = ["UP006", "UP007", "UP035", "UP031", "UP045"]
