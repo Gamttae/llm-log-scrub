@@ -228,6 +228,28 @@ BUILTIN_RULES: List[Rule] = [
 
 RULE_BY_NAME: Dict[str, Rule] = {rule.name: rule for rule in BUILTIN_RULES}
 
+# Short names people reach for on the command line.  ``--only api_key`` is easier to
+# remember (and to type in a README) than ``--only api_key_header``.
+RULE_ALIASES: Dict[str, str] = {
+    "api_key": "api_key_header",
+}
+
+
+def _canonical_names(names: Sequence[str]) -> set:
+    """Resolve rule names, labels and aliases to canonical rule names."""
+    lookup = {}
+    for rule in BUILTIN_RULES:
+        lookup[rule.name] = rule.name
+        lookup[rule.label.lower()] = rule.name
+    lookup.update(RULE_ALIASES)
+    resolved = set()
+    for raw in names:
+        key = raw.strip().lower()
+        if key:
+            resolved.add(lookup.get(key, key))
+    return resolved
+
+
 _LABEL_RE = re.compile(r"[^A-Z0-9]+")
 
 
@@ -275,14 +297,13 @@ def select_rules(
     custom: Sequence[str] = (),
 ) -> List[Rule]:
     """Return the rules to run, honouring --disable / --only / --pattern."""
-    disabled_names = {name.strip().lower() for name in disabled if name.strip()}
-    only_names = {name.strip().lower() for name in only if name.strip()}
+    disabled_names = _canonical_names(disabled)
+    only_names = _canonical_names(only)
     rules: List[Rule] = []
     for rule in BUILTIN_RULES:
-        keys = {rule.name.lower(), rule.label.lower()}
-        if disabled_names & keys:
+        if rule.name in disabled_names:
             continue
-        if only_names and not (only_names & keys):
+        if only_names and rule.name not in only_names:
             continue
         rules.append(rule)
     for spec in custom:
@@ -294,10 +315,9 @@ def select_rules(
 
 def check_rule_names(names: Sequence[str]) -> List[str]:
     """Return the names in ``names`` that do not exist (for friendly errors)."""
-    known = set()
-    for rule in BUILTIN_RULES:
-        known.add(rule.name.lower())
-        known.add(rule.label.lower())
+    known = set(rule.name for rule in BUILTIN_RULES)
+    known.update(rule.label.lower() for rule in BUILTIN_RULES)
+    known.update(RULE_ALIASES)
     return [
         name
         for name in names

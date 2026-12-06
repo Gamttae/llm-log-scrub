@@ -101,7 +101,7 @@ Run `llm-log-scrub --list-rules` for the live list.
 | `email` | `EMAIL` | Email address |
 | `ipv6` | `IPV6` | IPv6 address, validated with `ipaddress` |
 | `ipv4` | `IPV4` | IPv4 address, octets validated |
-| `phone` | `PHONE` | 9-15 digit numbers with separators, international prefix optional |
+| `phone` | `PHONE` | 9-15 digit numbers with separators, international prefix optional (`--disable phone` when order IDs share the shape) |
 
 Specific rules claim their text first: an Anthropic key is reported once as `ANTHROPIC_KEY`,
 not again as an OpenAI key, and the `user:pass` in a URL is not re-reported as an email
@@ -115,6 +115,42 @@ llm-log-scrub --pattern 'EMPLOYEE_ID=EMP-\d{5}' --pattern 'CASE_NO=CS-\d{8}' tra
 llm-log-scrub --only email,ipv4 trace.jsonl
 llm-log-scrub --disable generic_secret trace.jsonl     # fewer false positives on prose
 ```
+
+### When a rule is too broad: phone numbers vs order numbers
+
+`phone` matches any 9–15 digit run that carries a separator, and that is exactly the shape
+of order numbers, trace IDs, ticket numbers and timestamps such as `20260502-091403`. On a
+trace full of order IDs it fires on every line, which hides the hits that matter.
+
+```console
+$ llm-log-scrub orders.jsonl
+order 1234-5678-9012 shipped          # becomes: order [PHONE_1] shipped
+```
+
+Keep everything else and turn `phone` off:
+
+```bash
+llm-log-scrub --disable phone --report orders.jsonl > orders.clean.jsonl
+```
+
+Or run only the rules this file needs — the ones that match a secret or an address shape
+rather than an arbitrary number:
+
+```bash
+llm-log-scrub --only api_key,email,jwt --report tickets.log > tickets.clean.log
+```
+
+And the same narrowing in a CI gate, so an order number cannot fail the build but an API
+key still can:
+
+```bash
+llm-log-scrub --check --only api_key,email,jwt traces/
+```
+
+`--only` / `--disable` take rule names or labels (case-insensitive), comma separated;
+`api_key` is shorthand for `api_key_header`. Custom `--pattern` rules are always kept, even
+under `--only`. Start with `--report` to see which rule actually fires on your file, then
+narrow to that list; the report's `RULE` column is the name to pass.
 
 ## Structured logs stay structured
 
@@ -194,7 +230,7 @@ document, findings = scrubber.scrub_document({"messages": [{"content": "10.1.2.3
 git clone https://github.com/Gamttae/llm-log-scrub.git
 cd llm-log-scrub
 pip install -e ".[dev]"
-python -m pytest           # 119 tests
+python -m pytest           # 133 tests
 ruff check .
 ```
 
@@ -211,6 +247,10 @@ values.
 - **Version-like strings can look like IPs.** `1.2.3.4` is a valid IPv4 address and is redacted;
   this detector is the noisiest one on prose and source code, so `--disable ipv4` is a normal
   choice when scrubbing changelogs.
+- **Order numbers can look like phone numbers.** `phone` accepts any 9–15 digit run with
+  separators, so IDs and timestamps of that shape match too. `--disable phone` or
+  `--only api_key,email,jwt` narrows the run; see
+  [When a rule is too broad](#when-a-rule-is-too-broad-phone-numbers-vs-order-numbers).
 - **PEM bodies are only covered with their header.** A private key is masked as one block when
   both the BEGIN and END lines are present; a truncated fragment without them is not.
 - **Redaction is one-way, pseudonyms are not encryption.** With the default empty salt, a token

@@ -4,7 +4,7 @@ from .detectors import Rule, find_matches, select_rules
 from .report import Report
 from .scrub import Finding, Scrubber, TokenFactory
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "Finding",

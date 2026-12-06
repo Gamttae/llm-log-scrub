@@ -313,3 +313,78 @@ def test_module_entry_point(tmp_path):
     )
     assert result.returncode == 0
     assert result.stdout.decode("utf-8") == "[EMAIL_1]\n"
+
+
+# --------------------------------------------------------------------------- narrowing
+
+
+def test_phone_fires_on_an_order_shaped_number_by_default(tmp_path, capsys):
+    path = tmp_path / "orders.log"
+    path.write_text("order 1234-5678-9012 shipped\n", encoding="utf-8")
+    assert run(path) == 0
+    assert capsys.readouterr().out == "order [PHONE_1] shipped\n"
+
+
+def test_disable_phone_keeps_order_numbers_readable(tmp_path, capsys):
+    path = tmp_path / "orders.log"
+    path.write_text("order 1234-5678-9012 for a@example.com\n", encoding="utf-8")
+    assert run("--disable", "phone", path) == 0
+    assert capsys.readouterr().out == "order 1234-5678-9012 for [EMAIL_1]\n"
+
+
+def test_disable_phone_leaves_separated_numbers_alone(tmp_path, capsys):
+    path = tmp_path / "orders.log"
+    path.write_text("order 1234-5678-9012\n", encoding="utf-8")
+    assert run("--disable", "phone", path) == 0
+    assert capsys.readouterr().out == "order 1234-5678-9012\n"
+
+
+def test_only_api_key_email_jwt_alias_limits_every_other_rule(tmp_path, capsys):
+    path = tmp_path / "trace.log"
+    path.write_text(
+        "x-api-key: abcd1234efgh5678 to a@example.com at 10.1.2.3 phone 010-1234-5678\n",
+        encoding="utf-8",
+    )
+    assert run("--only", "api_key,email,jwt", path) == 0
+    assert (
+        capsys.readouterr().out
+        == "[API_KEY_1] to [EMAIL_1] at 10.1.2.3 phone 010-1234-5678\n"
+    )
+
+
+def test_only_keeps_custom_patterns(tmp_path, capsys):
+    path = tmp_path / "trace.log"
+    path.write_text("badge EMP-12345 a\u0040example.com\n", encoding="utf-8")
+    assert run("--only", "email", "--pattern", r"EMPLOYEE_ID=EMP-\d{5}", path) == 0
+    assert capsys.readouterr().out == "badge [EMPLOYEE_ID_1] [EMAIL_1]\n"
+
+
+def test_check_with_only_ignores_rules_that_are_off(tmp_path, capsys):
+    path = tmp_path / "orders.log"
+    path.write_text("order 1234-5678-9012\n", encoding="utf-8")
+    assert run("--check", "--only", "email,jwt", path) == 0
+    assert capsys.readouterr().out == ""
+
+
+def test_check_with_only_still_fails_on_a_selected_rule(tmp_path, capsys):
+    path = tmp_path / "orders.log"
+    path.write_text("order 1234-5678-9012 for a@example.com\n", encoding="utf-8")
+    assert run("--check", "--only", "email,jwt", path) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "EMAIL" in captured.err
+    assert "PHONE" not in captured.err
+
+
+def test_disable_comma_separated_list(tmp_path, capsys):
+    path = tmp_path / "orders.log"
+    path.write_text("order 1234-5678-9012 a@example.com\n", encoding="utf-8")
+    assert run("--disable", "phone,email", path) == 0
+    assert capsys.readouterr().out == "order 1234-5678-9012 a@example.com\n"
+
+
+def test_only_with_every_rule_disabled_is_an_error(tmp_path, capsys):
+    path = tmp_path / "trace.log"
+    path.write_text("x\n", encoding="utf-8")
+    assert run("--only", "ghost", path) == 1
+    assert "unknown rule" in capsys.readouterr().err

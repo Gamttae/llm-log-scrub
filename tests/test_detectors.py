@@ -222,3 +222,31 @@ def test_rule_names_are_unique():
     names = [rule.name for rule in BUILTIN_RULES]
     assert len(names) == len(set(names))
     assert RULE_BY_NAME["email"].label == "EMAIL"
+
+
+def test_only_accepts_the_api_key_alias():
+    rules = select_rules(only=["api_key"])
+    assert [rule.name for rule in rules] == ["api_key_header"]
+    assert labels("x-api-key: abcd1234efgh5678", rules) == [
+        ("API_KEY", "x-api-key: abcd1234efgh5678")
+    ]
+
+
+def test_only_accepts_labels_and_aliases_together():
+    rules = select_rules(only=["API_KEY", "EMAIL", "jwt"])
+    assert [rule.name for rule in rules] == ["jwt", "api_key_header", "email"]
+
+
+def test_disable_accepts_the_secret_label():
+    # Regression: SECRET is the label of generic_secret; resolving names must not drop it.
+    rules = select_rules(disabled=["SECRET"])
+    assert "generic_secret" not in [rule.name for rule in rules]
+
+
+def test_disable_accepts_the_api_key_alias():
+    rules = select_rules(disabled=["api_key"])
+    assert "api_key_header" not in [rule.name for rule in rules]
+
+
+def test_check_rule_names_accepts_aliases_and_labels():
+    assert check_rule_names(["api_key", "SECRET", "EMAIL"]) == []
