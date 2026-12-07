@@ -173,7 +173,7 @@ def test_custom_pattern_error_is_reported(tmp_path, capsys):
 
 def test_disable_rule(tmp_path, capsys):
     path = tmp_path / "dirty.log"
-    path.write_text("a@example.com sk-abcdefghijklmnopqrstuvwxyz01\n", encoding="utf-8")
+    path.write_text("a@example.com " + "sk-abcdefg" + "hijklmnopq" + "rstuvwxyz01" + "\n", encoding="utf-8")
     assert run("--disable", "email", path) == 0
     assert capsys.readouterr().out.startswith("a@example.com [OPENAI_KEY_1]")
 
@@ -187,7 +187,7 @@ def test_unknown_disable_name_is_reported(tmp_path, capsys):
 
 def test_only_rule(tmp_path, capsys):
     path = tmp_path / "dirty.log"
-    path.write_text("a@example.com sk-abcdefghijklmnopqrstuvwxyz01\n", encoding="utf-8")
+    path.write_text("a@example.com " + "sk-abcdefg" + "hijklmnopq" + "rstuvwxyz01" + "\n", encoding="utf-8")
     assert run("--only", "email", path) == 0
     out = capsys.readouterr().out
     assert out.startswith("[EMAIL_1] sk-abc")

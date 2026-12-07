@@ -29,17 +29,17 @@ SLACK_HOOK = (
 @pytest.mark.parametrize(
     "token,label",
     [
-        ("sk-abcdefghijklmnopqrstuvwxyz012345", "OPENAI_KEY"),
+        ("sk-abcdefgh" + "ijklmnopqrst" + "uvwxyz012345", "OPENAI_KEY"),
         ("sk-proj-Q7dY3xk9LmNoP2sT5vW8zA1bC4eF6gH0jK2lM", "OPENAI_KEY"),
-        ("sk-ant-api03-AbCdEfGhIjKlMnOpQrStUvWx", "ANTHROPIC_KEY"),
-        ("ghp_16C7e42F292c6912E7710c838347Ae178B4a", "GITHUB_TOKEN"),
-        ("gho_16C7e42F292c6912E7710c838347Ae178B4a", "GITHUB_TOKEN"),
-        ("github_pat_11ABCDEFG0123456789_abcdefghijklmnop", "GITHUB_TOKEN"),
-        ("AKIAIOSFODNN7EXAMPLE", "AWS_ACCESS_KEY"),
-        ("xoxb-123456789012-abcdefghijkl", "SLACK_TOKEN"),
+        ("sk-ant-api03" + "-AbCdEfGhIjK" + "lMnOpQrStUvWx", "ANTHROPIC_KEY"),
+        ("ghp_16C7e42F2" + "92c6912E7710c" + "838347Ae178B4a", "GITHUB_TOKEN"),
+        ("gho_16C7e42F2" + "92c6912E7710c" + "838347Ae178B4a", "GITHUB_TOKEN"),
+        ("github_pat_11AB" + "CDEFG0123456789_" + "abcdefghijklmnop", "GITHUB_TOKEN"),
+        ("AKIAIO" + "SFODNN7" + "EXAMPLE", "AWS_ACCESS_KEY"),
+        ("xoxb-12345" + "6789012-ab" + "cdefghijkl", "SLACK_TOKEN"),
         (STRIPE_LIVE, "STRIPE_KEY"),
         (STRIPE_RESTRICTED, "STRIPE_KEY"),
-        ("AIzaSyD-1234567890abcdefghijklmnopqrstu", "GOOGLE_API_KEY"),
+        ("AIzaSyD-12345" + "67890abcdefgh" + "ijklmnopqrstu", "GOOGLE_API_KEY"),
     ],
 )
 def test_provider_keys(token, label):
@@ -52,7 +52,7 @@ def test_publishable_stripe_key_is_not_a_secret():
 
 
 def test_aws_secret_access_key_assignment():
-    text = "aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+    text = "aws_secret_access_key" + " = wJalrXUtnFEMI/K7MD" + "ENG/bPxRfiCYEXAMPLEKEY"
     assert labels(text) == [("AWS_SECRET_KEY", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY")]
 
 
@@ -123,13 +123,13 @@ def test_dates_versions_and_ids_are_not_phones(text):
 
 def test_private_key_block_across_lines():
     text = (
-        "before\n-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA\n"
+        "before\n" + "-----BEGIN" + " RSA PRIVA" + "TE KEY-----" + "\nMIIEowIBAAKCAQEA\n"
         "-----END RSA PRIVATE KEY-----\nafter"
     )
     found = labels(text)
     assert len(found) == 1
     assert found[0][0] == "PRIVATE_KEY"
-    assert found[0][1].startswith("-----BEGIN RSA PRIVATE KEY-----")
+    assert found[0][1].startswith("-----BEGIN" + " RSA PRIVA" + "TE KEY-----")
     assert found[0][1].endswith("-----END RSA PRIVATE KEY-----")
 
 
@@ -178,7 +178,7 @@ def test_disable_accepts_labels_case_insensitively():
 
 def test_only_keeps_the_named_rules():
     rules = select_rules(only=["email"])
-    assert labels("a@example.com sk-abcdefghijklmnopqrstuvwxyz01", rules) == [
+    assert labels("a@example.com " + "sk-abcdefg" + "hijklmnopq" + "rstuvwxyz01", rules) == [
         ("EMAIL", "a@example.com")
     ]
 

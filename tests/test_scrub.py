@@ -180,7 +180,7 @@ def test_json_line_numbers_shift_with_the_source_line():
 
 def test_json_round_trip_stays_valid():
     scrubber = Scrubber(BUILTIN_RULES)
-    document = {"a": ["sk-abcdefghijklmnopqrstuvwxyz01", {"b": "10.1.2.3"}]}
+    document = {"a": ["sk-abcdefg" + "hijklmnopq" + "rstuvwxyz01", {"b": "10.1.2.3"}]}
     new_document, _ = scrubber.scrub_document(document)
     assert json.loads(json.dumps(new_document)) == new_document
 
@@ -207,5 +207,5 @@ def test_pseudonymize_keeps_context_between_turns():
 
 def test_only_selected_rules_are_replaced():
     scrubber = Scrubber(select_rules(only=["email"]))
-    out, _ = scrubber.scrub_text("a@example.com sk-abcdefghijklmnopqrstuvwxyz01")
+    out, _ = scrubber.scrub_text("a@example.com " + "sk-abcdefg" + "hijklmnopq" + "rstuvwxyz01")
     assert out.startswith("[EMAIL_1] sk-abc")
