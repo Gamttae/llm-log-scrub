@@ -7,7 +7,9 @@ goes with it. **llm-log-scrub** finds those spans and replaces them before the f
 machine — one command, standard library only, no upload, no dependency to audit.
 
 ```bash
-pip install git+https://github.com/Gamttae/llm-log-scrub.git
+pip install llm-log-scrub
+# or, without pip (needs Python 3.9+ on PATH):
+npx llm-log-scrub
 ```
 
 ## What it does
